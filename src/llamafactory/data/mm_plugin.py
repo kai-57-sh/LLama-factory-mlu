@@ -59,7 +59,20 @@ if is_transformers_version_greater_than("4.52.0"):
     from transformers.image_utils import make_flat_list_of_images
     from transformers.video_utils import make_batched_videos
 else:
-    from transformers.image_utils import make_batched_videos, make_flat_list_of_images
+    # Handle import compatibility for different transformers versions
+    try:
+        from transformers.image_utils import make_batched_videos, make_flat_list_of_images
+    except ImportError:
+        # For transformers >= 4.48.0 but < 4.52.0, video utils are in separate module
+        try:
+            from transformers.image_utils import make_flat_list_of_images
+            from transformers.video_utils import make_batched_videos
+        except ImportError:
+            # Fallback: define dummy functions if neither import works
+            def make_flat_list_of_images(images):
+                return images if isinstance(images, list) else [images]
+            def make_batched_videos(videos):
+                return videos if isinstance(videos, list) else [videos]
 
 
 if TYPE_CHECKING:

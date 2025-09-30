@@ -1,0 +1,6 @@
+### model
+model_name_or_path: /AII-wuqi/AII_home/fm_141/LLaMA-Factory/models/models/Qwen/Qwen2___5-0___5B-Instruct
+adapter_name_or_path: saves/qwen2.5-0.5b-mlu/lora/sft
+template: qwen
+infer_backend: huggingface
+trust_remote_code: true

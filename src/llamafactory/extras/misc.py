@@ -36,11 +36,16 @@ from transformers.utils import (
 from transformers.utils.versions import require_version
 
 from . import logging
+from .env import is_torch_mlu_available
 
 
-_is_fp16_available = is_torch_npu_available() or is_torch_cuda_available()
+_is_fp16_available = is_torch_npu_available() or is_torch_cuda_available() or is_torch_mlu_available()
 try:
-    _is_bf16_available = is_torch_bf16_gpu_available() or (is_torch_npu_available() and torch.npu.is_bf16_supported())
+    _is_bf16_available = (
+        is_torch_bf16_gpu_available()
+        or (is_torch_npu_available() and torch.npu.is_bf16_supported())
+        or (is_torch_mlu_available() and torch.mlu.is_bf16_supported())
+    )
 except Exception:
     _is_bf16_available = False
 
@@ -147,6 +152,8 @@ def get_current_device() -> "torch.device":
         device = "xpu:{}".format(os.getenv("LOCAL_RANK", "0"))
     elif is_torch_npu_available():
         device = "npu:{}".format(os.getenv("LOCAL_RANK", "0"))
+    elif is_torch_mlu_available():
+        device = "mlu:{}".format(os.getenv("LOCAL_RANK", "0"))
     elif is_torch_mps_available():
         device = "mps:{}".format(os.getenv("LOCAL_RANK", "0"))
     elif is_torch_cuda_available():
@@ -163,6 +170,8 @@ def get_device_count() -> int:
         return torch.xpu.device_count()
     elif is_torch_npu_available():
         return torch.npu.device_count()
+    elif is_torch_mlu_available():
+        return torch.mlu.device_count()
     elif is_torch_mps_available():
         return torch.mps.device_count()
     elif is_torch_cuda_available():
@@ -184,6 +193,8 @@ def get_current_memory() -> tuple[int, int]:
         return torch.xpu.mem_get_info()
     elif is_torch_npu_available():
         return torch.npu.mem_get_info()
+    elif is_torch_mlu_available():
+        return torch.mlu.mem_get_info()
     elif is_torch_mps_available():
         return torch.mps.current_allocated_memory(), torch.mps.recommended_max_memory()
     elif is_torch_cuda_available():
@@ -198,6 +209,8 @@ def get_peak_memory() -> tuple[int, int]:
         return torch.xpu.max_memory_allocated(), torch.xpu.max_memory_reserved()
     elif is_torch_npu_available():
         return torch.npu.max_memory_allocated(), torch.npu.max_memory_reserved()
+    elif is_torch_mlu_available():
+        return torch.mlu.max_memory_allocated(), torch.mlu.max_memory_reserved()
     elif is_torch_mps_available():
         return torch.mps.current_allocated_memory(), -1
     elif is_torch_cuda_available():
@@ -224,7 +237,11 @@ def infer_optim_dtype(model_dtype: Optional["torch.dtype"]) -> "torch.dtype":
 def is_accelerator_available() -> bool:
     r"""Check if the accelerator is available."""
     return (
-        is_torch_xpu_available() or is_torch_npu_available() or is_torch_mps_available() or is_torch_cuda_available()
+        is_torch_xpu_available()
+        or is_torch_npu_available()
+        or is_torch_mlu_available()
+        or is_torch_mps_available()
+        or is_torch_cuda_available()
     )
 
 
@@ -258,6 +275,8 @@ def torch_gc() -> None:
         torch.xpu.empty_cache()
     elif is_torch_npu_available():
         torch.npu.empty_cache()
+    elif is_torch_mlu_available():
+        torch.mlu.empty_cache()
     elif is_torch_mps_available():
         torch.mps.empty_cache()
     elif is_torch_cuda_available():

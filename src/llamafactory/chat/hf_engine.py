@@ -25,6 +25,7 @@ from typing_extensions import override
 from ..data import get_template_and_fix_tokenizer
 from ..extras import logging
 from ..extras.constants import AUDIO_PLACEHOLDER, IMAGE_PLACEHOLDER, VIDEO_PLACEHOLDER, EngineName
+from ..extras.misc import get_current_device
 from ..model import load_model, load_tokenizer
 from .base_engine import BaseEngine, Response
 
@@ -318,7 +319,7 @@ class HuggingfaceEngine(BaseEngine):
         input_kwargs: Optional[dict[str, Any]] = {},
     ) -> list[float]:
         max_length: Optional[int] = input_kwargs.pop("max_length", None)
-        device = getattr(model.pretrained_model, "device", "cuda")
+        device = getattr(model.pretrained_model, "device", get_current_device())
         inputs: dict[str, torch.Tensor] = tokenizer(
             batch_input,
             padding=True,

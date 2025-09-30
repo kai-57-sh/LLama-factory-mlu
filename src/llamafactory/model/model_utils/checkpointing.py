@@ -27,6 +27,7 @@ import torch
 
 from ...extras import logging
 from ...extras.constants import LAYERNORM_NAMES
+from ...extras.misc import get_current_device
 
 
 if TYPE_CHECKING:
@@ -43,7 +44,6 @@ def get_unsloth_gradient_checkpointing_func() -> Callable:
         r"""Saves VRAM by smartly offloading to RAM."""
 
         @staticmethod
-        @torch.cuda.amp.custom_fwd
         def forward(
             ctx: "torch.autograd.Function",
             forward_function: "torch.Module",
@@ -57,13 +57,13 @@ def get_unsloth_gradient_checkpointing_func() -> Callable:
             ctx.save_for_backward(saved_hidden_states)
             ctx.forward_function = forward_function
             ctx.args = args
+            ctx.device = hidden_states.device
             return outputs
 
         @staticmethod
-        @torch.cuda.amp.custom_bwd
         def backward(ctx: "torch.autograd.Function", grad_output: "torch.Tensor") -> "torch.Tensor":
             (hidden_states,) = ctx.saved_tensors
-            hidden_states = hidden_states.to("cuda", non_blocking=True).detach()
+            hidden_states = hidden_states.to(ctx.device, non_blocking=True).detach()
             hidden_states.requires_grad_(True)
             with torch.enable_grad():
                 outputs = ctx.forward_function(hidden_states, *ctx.args)

@@ -26,6 +26,18 @@ import transformers
 import trl
 from transformers.utils import is_torch_cuda_available, is_torch_npu_available
 
+# Cambricon MLU support
+try:
+    import torch_mlu
+    _torch_mlu_available = True
+except ImportError:
+    _torch_mlu_available = False
+
+
+def is_torch_mlu_available() -> bool:
+    """Check if torch_mlu is available."""
+    return _torch_mlu_available and hasattr(torch, 'mlu') and torch.mlu.is_available()
+
 
 VERSION = "0.9.4.dev0"
 
@@ -53,6 +65,12 @@ def print_env() -> None:
         info["PyTorch version"] += " (NPU)"
         info["NPU type"] = torch.npu.get_device_name()
         info["CANN version"] = torch.version.cann
+
+    if is_torch_mlu_available():
+        info["PyTorch version"] += " (MLU)"
+        info["MLU type"] = torch.mlu.get_device_name()
+        info["MLU number"] = torch.mlu.device_count()
+        info["MLU memory"] = f"{torch.mlu.mem_get_info()[1] / (1024**3):.2f}GB"
 
     try:
         import deepspeed  # type: ignore
